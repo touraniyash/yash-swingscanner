@@ -1,29 +1,41 @@
 
 import os
 import requests
+from datetime import date, timedelta
+from urllib.parse import quote
 
-access_token = os.getenv("UPSTOX_ACCESS_TOKEN")
+token = os.getenv("UPSTOX_ACCESS_TOKEN")
 
-if not access_token:
-    raise ValueError("UPSTOX_ACCESS_TOKEN secret is missing")
+if not token:
+    raise ValueError("Missing UPSTOX_ACCESS_TOKEN")
 
-url = "https://api.upstox.com/v2/user/profile"
+instrument = quote("NSE_EQ|INE002A01018", safe="")
+
+to_date = date.today()
+from_date = to_date - timedelta(days=10)
+
+url = (
+    f"https://api.upstox.com/v3/historical-candle/"
+    f"{instrument}/days/1/{to_date}/{from_date}"
+)
 
 headers = {
     "Accept": "application/json",
-    "Authorization": f"Bearer {access_token}"
+    "Authorization": f"Bearer {token}"
 }
 
 response = requests.get(url, headers=headers, timeout=30)
 
 print("HTTP Status:", response.status_code)
-print("Upstox Response:", response.text)
 
 response.raise_for_status()
 
 data = response.json()
 
 if data.get("status") == "success":
-    print("SUCCESS: Upstox API connected!")
+    candles = data.get("data", {}).get("candles", [])
+    print("SUCCESS: Upstox Market Data Connected!")
+    print("Candles received:", len(candles))
+    print("Latest candle:", candles[0] if candles else "No candles")
 else:
-    raise RuntimeError("Upstox API connection was not successful")
+    raise RuntimeError(f"API error: {data}")
