@@ -1,5 +1,5 @@
 
-name: Upstox API Connection Test
+name: Upstox API and Fundamental Scanner
 
 on:
   workflow_dispatch:
@@ -20,7 +20,20 @@ jobs:
       - name: Install dependencies
         run: pip install requests
 
-      - name: Test Upstox API
+      - name: Test Upstox Fundamentals API
         env:
           UPSTOX_ACCESS_TOKEN: ${{ secrets.UPSTOX_ACCESS_TOKEN }}
         run: python test_upstox.py
+
+      - name: Download NSE and BSE stock universe
+        run: python fundamental_scan.py
+
+      - name: Upload stock universe files
+        uses: actions/upload-artifact@v4
+        with:
+          name: Indian-Stock-Universe
+          path: |
+            company_universe.csv
+            exchange_listings.csv
+          if-no-files-found: error
+          retention-days: 30
