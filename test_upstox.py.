@@ -1,0 +1,46 @@
+
+import os
+import requests
+from urllib.parse import quote
+
+TOKEN = os.getenv("UPSTOX_ACCESS_TOKEN")
+
+if not TOKEN:
+    raise RuntimeError("UPSTOX_ACCESS_TOKEN is missing")
+
+# HDFC Bank NSE instrument key
+instrument = quote("NSE_EQ|INE040A01034", safe="")
+
+url = (
+    f"https://api.upstox.com/v3/historical-candle/"
+    f"{instrument}/days/1/2026-12-16/2026-12-01"
+)
+
+headers = {
+    "Accept": "application/json",
+    "Authorization": f"Bearer {TOKEN}"
+}
+
+response = requests.get(url, headers=headers, timeout=30)
+
+if response.status_code != 200:
+    raise RuntimeError(
+        f"Upstox API failed: HTTP {response.status_code}. "
+        "Check token, instrument key and API access."
+    )
+
+result = response.json()
+
+if result.get("status") != "success":
+    raise RuntimeError("Upstox did not return successful data")
+
+candles = result.get("data", {}).get("candles", [])
+
+if not candles:
+    raise RuntimeError("API connected but no candles were returned")
+
+print("SUCCESS: Upstox API connected!")
+print("Instrument: HDFC Bank")
+print("Candles received:", len(candles))
+print("Latest returned candle:", candles[0])
+print("API connection test completed.")
